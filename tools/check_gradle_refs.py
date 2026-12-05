@@ -19,7 +19,7 @@ toml 里的库条目名用连字符：`androidx-core-ktx`
 import pathlib
 import re
 
-ROOT = pathlib.Path('/root/WebInjectMCP')
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOML = ROOT / 'gradle/libs.versions.toml'
 text = TOML.read_text(encoding='utf-8')
 

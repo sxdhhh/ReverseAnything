@@ -94,8 +94,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // 只有签名材料齐全时才挂上；否则保持未签名
-            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
+            // ⚠️ 必须用 findByName（可能为 null），不能用 getByName：
+            // 没有签名材料时 release 这个 signingConfig **根本没被创建**，
+            // getByName 会抛 `SigningConfig with name 'release' not found`
+            // （2026-12-06 CI 实测）。
+            signingConfig = signingConfigs.findByName("release")
         }
         debug {
             applicationIdSuffix = ".debug"
