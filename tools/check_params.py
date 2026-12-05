@@ -21,11 +21,12 @@
 `sigs` 收集完后先跑 SANITY 检查（我实际依赖的关键签名必须含特定参数），
 不通过直接 rc=2 —— 避免「解析器坏了但报告说通过」这种假绿。
 """
+import os
 import pathlib
 import re
 import sys
 
-MIUIX = pathlib.Path('/root/repos/miuix')
+MIUIX = pathlib.Path(os.environ.get('MIUIX_ROOT', '/root/repos/miuix'))
 SRC = pathlib.Path('/root/WebInjectMCP/app/src/main/java')
 
 sigs = {}

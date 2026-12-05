@@ -33,10 +33,15 @@ jobs:
 
       - name: 拉取 miuix 源码（API/参数名核对要用）
         run: |
+          # ⚠️ 不能写 /root：GitHub runner 上 /root 不可写（Permission denied）。
+          # 用 RUNNER_TEMP（每个 job 独立的临时目录，可写）。
           git clone --depth 1 --filter=blob:none \
-            https://github.com/miuix-kotlin-multiplatform/miuix /tmp/miuix
-          mkdir -p /root/repos
-          ln -sfn /tmp/miuix /root/repos/miuix
+            https://github.com/miuix-kotlin-multiplatform/miuix "$RUNNER_TEMP/miuix"
+          mkdir -p "$RUNNER_TEMP/repos"
+          ln -sfn "$RUNNER_TEMP/miuix" "$RUNNER_TEMP/repos/miuix"
+          # 三个检查脚本读的是 /root/repos/miuix（本机开发路径）。
+          # 用 MIUIX_ROOT 环境变量覆盖，脚本里已支持。
+          echo "MIUIX_ROOT=$RUNNER_TEMP/miuix" >> "$GITHUB_ENV"
 
       - name: 静态检查（括号 / Material3 / 图标名）
         run: python3 tools/check_sources.py
@@ -61,7 +66,30 @@ jobs:
           java-version: '21'
 
       - name: 设置 Android SDK
-        uses: android-actions/setup-android@v3
+        # 不用 android-actions/setup-android：它会强制安装特定版本的
+        # cmdline-tools（12266719），而 runner 预装的是 16.0，
+        # 安装过程 `sdkmanager tools` 直接 exit 1（2026-12-06 实测）。
+        # GitHub 的 ubuntu-latest 镜像本来就带完整 SDK，直接用，
+        # 再用 sdkmanager 补装本项目需要的组件（compileSdk 37 很新，
+        # 镜像不一定自带）。
+        run: |
+          set -euo pipefail
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
+          echo "已预装平台："
+          ls "$ANDROID_HOME/platforms" || true
+
+          # 接受许可（非交互），再安装项目需要的组件
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platforms;android-37" "build-tools;37.0.0" \
+            "platform-tools" 2>&1 | tail -5
+
+          echo "安装后平台："
+          ls "$ANDROID_HOME/platforms" | tail -3
+          echo "安装后 build-tools："
+          ls "$ANDROID_HOME/build-tools" | tail -3
 
       - name: 缓存 Gradle
         uses: actions/cache@v4

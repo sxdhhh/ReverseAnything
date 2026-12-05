@@ -5,11 +5,12 @@
 这类错误（字段名拼错、组件签名不对）静态检查抓不到，只有编译器能发现。
 所以这一步在构建前就把问题筛出来。
 """
+import os
 import pathlib
 import re
 import sys
 
-MIUIX = pathlib.Path('/root/repos/miuix')
+MIUIX = pathlib.Path(os.environ.get('MIUIX_ROOT', '/root/repos/miuix'))
 SRC = pathlib.Path('/root/WebInjectMCP/app/src/main/java')
 
 problems = []

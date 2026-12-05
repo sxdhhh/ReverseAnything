@@ -10,6 +10,7 @@ CI 在 build 之前先跑这个，能在不依赖 Gradle 的前提下抓住几�
 
 设计原则：**只报确定的问题**，不做风格检查，不误报。
 """
+import os
 import pathlib
 import re
 import sys
@@ -109,7 +110,7 @@ def check_no_material3(path: pathlib.Path) -> None:
 
 def check_miuix_icons(path: pathlib.Path) -> None:
     """校验 MiuixIcons.Regular.X 的 X 是否在真实图标清单里。"""
-    icons_dir = pathlib.Path("/root/repos/miuix/miuix-icons/src/commonMain/kotlin/top/yukonga/miuix/kmp/icon/extended")
+    icons_dir = pathlib.Path(os.environ.get('MIUIX_ROOT', '/root/repos/miuix')) / 'miuix-icons/src/commonMain/kotlin/top/yukonga/miuix/kmp/icon/extended'
     if not icons_dir.exists():
         warnings.append("找不到 miuix 图标源码目录，跳过图标校验")
         return
