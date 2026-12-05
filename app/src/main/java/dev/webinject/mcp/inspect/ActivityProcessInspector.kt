@@ -137,7 +137,7 @@ object ActivityInspector {
                         else -> a.launchMode.toString()
                     },
                     hasIntentFilter = runCatching {
-                        ctx.packageManager.getIntentActivities(
+                        ctx.packageManager.queryIntentActivities(
                             Intent().setClassName(ctx.packageName, a.name), 0,
                         ).isNotEmpty()
                     }.getOrDefault(false),

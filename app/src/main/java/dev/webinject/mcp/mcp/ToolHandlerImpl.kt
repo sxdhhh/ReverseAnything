@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -122,14 +123,14 @@ class ToolHandlerImpl(
                         put("id", r.id)
                         put("method", r.method)
                         put("url", r.url)
-                        put("status", r.status ?: JsonNull)
+                        put("status", (r.status?.let { JsonPrimitive(it) } ?: JsonNull) as JsonElement)
                         put("source", r.source.name.lowercase())
                         put("packageName", r.packageName)
                         put("pageUrl", r.pageUrl)
-                        put("durationMs", r.durationMs ?: JsonNull)
+                        put("durationMs", (r.durationMs?.let { JsonPrimitive(it) } ?: JsonNull) as JsonElement)
                         put("bodyBytes", r.responseBodyBytes)
                         put("truncated", r.responseTruncated)
-                        put("error", r.error ?: JsonNull)
+                        put("error", (r.error?.let { JsonPrimitive(it) } ?: JsonNull) as JsonElement)
                     },
                 )
             }
@@ -154,17 +155,17 @@ class ToolHandlerImpl(
             put("packageName", r.packageName)
             put("method", r.method)
             put("url", r.url)
-            put("status", r.status ?: JsonNull)
-            put("statusText", r.statusText ?: JsonNull)
-            put("durationMs", r.durationMs ?: JsonNull)
+            put("status", (r.status?.let { JsonPrimitive(it) } ?: JsonNull) as JsonElement)
+            put("statusText", (r.statusText?.let { JsonPrimitive(it) } ?: JsonNull) as JsonElement)
+            put("durationMs", (r.durationMs?.let { JsonPrimitive(it) } ?: JsonNull) as JsonElement)
             put("pageUrl", r.pageUrl)
             put("pageTitle", r.pageTitle)
-            put("error", r.error ?: JsonNull)
+            put("error", (r.error?.let { JsonPrimitive(it) } ?: JsonNull) as JsonElement)
             put("requestHeaders", toJsonObj(r.requestHeaders))
             put("responseHeaders", toJsonObj(r.responseHeaders))
             if (includeBodies) {
-                put("requestBody", r.requestBody ?: JsonNull)
-                put("responseBody", r.responseBody ?: JsonNull)
+                put("requestBody", (r.requestBody?.let { JsonPrimitive(it) } ?: JsonNull) as JsonElement)
+                put("responseBody", (r.responseBody?.let { JsonPrimitive(it) } ?: JsonNull) as JsonElement)
                 put("responseTruncated", r.responseTruncated)
                 put("responseBodyBytes", r.responseBodyBytes)
             }
@@ -179,8 +180,8 @@ class ToolHandlerImpl(
             put("byMethod", toJsonObj(s.byMethod))
             put("byStatusClass", toJsonObj(s.byStatusClass))
             put("byPackage", toJsonObj(s.byPackage))
-            put("oldestTimestamp", s.oldestTimestamp ?: JsonNull)
-            put("newestTimestamp", s.newestTimestamp ?: JsonNull)
+            put("oldestTimestamp", (s.oldestTimestamp?.let { JsonPrimitive(it) } ?: JsonNull) as JsonElement)
+            put("newestTimestamp", (s.newestTimestamp?.let { JsonPrimitive(it) } ?: JsonNull) as JsonElement)
             put("totalBodyBytes", s.totalBodyBytes)
         }
     }
@@ -322,7 +323,7 @@ class ToolHandlerImpl(
             ?: return false to err("当前进程里没有活动 WebView，无法点击")
 
         val script = """
-            __ewi.click(${json.encodeToString(JsonPrimitive(selector))}).then(r => r)
+            __ewi.click(${JsonPrimitive(selector).toString()}).then(r => r)
         """.trimIndent()
 
         val raw = evaluateSync(wv.first, script, timeoutMs = 8000)
@@ -354,8 +355,8 @@ class ToolHandlerImpl(
             ?: return false to err("当前进程里没有活动 WebView，无法填值")
 
         val script = "__ewi.setValue(" +
-            "${json.encodeToString(JsonPrimitive(selector))}, " +
-            "${json.encodeToString(JsonPrimitive(value))})"
+            "${JsonPrimitive(selector).toString()}, " +
+            "${JsonPrimitive(value).toString()})"
         val raw = evaluateSync(wv.first, script, timeoutMs = 5000)
             ?: return false to err("填值脚本无响应")
 
@@ -396,7 +397,7 @@ class ToolHandlerImpl(
         val wv = WebViewRegistry.alive().firstOrNull()
             ?: return false to err("当前进程里没有活动 WebView，无法取 JS 源码")
 
-        val script = "__ewi.scriptSource(${json.encodeToString(JsonPrimitive(url))})"
+        val script = "__ewi.scriptSource(${JsonPrimitive(url).toString()})"
         val raw = evaluateSync(wv.first, script, timeoutMs = 15_000)
             ?: return false to err("取源码超时（15s）。大文件或慢网络可能超时，可重试。")
 
@@ -537,6 +538,16 @@ class ToolHandlerImpl(
     private fun err(msg: String): JsonElement = buildJsonObject { put("error", msg) }
 
     private fun toJsonObj(map: Map<String, String>): JsonObject = JsonObject(
+        map.mapValues { (_, v) -> JsonPrimitive(v) as JsonElement },
+    )
+
+    /**
+     * Map&lt;String, Int&gt; 版本（CaptureStats 的统计字段是 Int）。
+     *
+     * 为什么要单独一个重载：Kotlin 的 Map 不协变于值类型，
+     * Map&lt;String,Int&gt; 不能传给 Map&lt;String,String&gt; 参数。
+     */
+    private fun toJsonObj(map: Map<String, Int>): JsonObject = JsonObject(
         map.mapValues { (_, v) -> JsonPrimitive(v) as JsonElement },
     )
 

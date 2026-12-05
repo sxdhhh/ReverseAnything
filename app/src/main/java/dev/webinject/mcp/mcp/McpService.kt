@@ -51,7 +51,12 @@ class McpService : Service() {
             }
             else -> {
                 startForeground(NOTIFICATION_ID, buildNotification("MCP 服务运行中"))
-                val err = McpRuntime.start(this, toolHandler ?: ToolHandlerImpl(this))
+                val err = McpRuntime.start(
+                    context = this,
+                    toolHandler = toolHandler ?: ToolHandlerImpl(this),
+                    // 模块进程：false（宿主进程的 MCP 由 ModuleEntry 单独启动）
+                    hostProcess = false,
+                )
                 if (err != null) {
                     // 启动失败：更新通知告知原因，并停止服务（否则会留一个无用通知）
                     updateNotification("启动失败：$err")

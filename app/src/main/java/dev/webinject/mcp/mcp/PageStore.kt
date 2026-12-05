@@ -150,9 +150,7 @@ object PageStore {
             )
         }
         json.encodeToString(
-            kotlinx.serialization.json.JsonArray.serializer(
-                kotlinx.serialization.json.JsonObject.serializer(),
-            ),
+            kotlinx.serialization.json.JsonArray.serializer(),
             kotlinx.serialization.json.JsonArray(
                 list.map { m ->
                     kotlinx.serialization.json.JsonObject(

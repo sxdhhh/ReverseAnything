@@ -15,6 +15,8 @@ plugins {
     // compose / serialization 这两个 Kotlin 编译器插件仍然需要，保留。
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    // Parcelize：Route 接口需要实现 Parcelable
+    alias(libs.plugins.kotlin.parcelize)
 }
 
 /**

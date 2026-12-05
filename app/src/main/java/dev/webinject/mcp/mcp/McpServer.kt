@@ -6,6 +6,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -68,8 +70,8 @@ object McpServer {
      *   因为它需要访问 Android 侧的能力（文件、截图、WebView）。
      */
     fun handle(body: String, toolHandler: ToolHandler): String? {
-        val req = runCatching { json.parseToJsonElement(body).jsonObject }.getOrElse {
-            return errorResponse(null, -32700, "Parse error: ${it.message}")
+        val req: JsonObject = runCatching { json.parseToJsonElement(body).jsonObject }.getOrElse { e ->
+            return errorResponse(null, -32700, "Parse error: ${e.message}")
         }
 
         val id: JsonElement = req["id"] ?: JsonNull
@@ -100,7 +102,7 @@ object McpServer {
         return buildJsonObject {
             put("jsonrpc", "2.0")
             put("id", id)
-            put("result", result)
+            put("result", result ?: JsonNull)
         }.toString()
     }
 
