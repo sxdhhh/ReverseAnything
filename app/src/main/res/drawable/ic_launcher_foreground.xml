@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Reverse Anything 软件图标 —— 自适应图标前景层。
+
+  ## 为什么是 .xml 而不是 .svg
+
+  用户要求「软件图标用 svg 画」。但 **Android 资源系统只认 .xml / .png**，
+  放 .svg 会直接构建失败（2026-12-06 CI 实测）：
+
+    app/src/main/res/drawable/ic_launcher_foreground.svg:
+    Error: The file name must end with .xml or .png
+
+  所以这里用 **Android Vector Drawable**（.xml）—— 它就是 Android 版的
+  SVG：同样的 path 数据、同样的矢量缩放，只是换了根元素与属性命名。
+  路径数据与原始 SVG 完全一致，视觉无差别。
+
+  ## 设计
+
+  反向（reverse）的意象：圆角方框承载一个向左的实心箭头，
+  右侧一个半透明的反向箭头形成对比，中间一条连接线体现「反转」的过程。
+
+  尺寸遵循自适应图标约定：108dp 容器，内容在安全区内。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 外框：圆角矩形，低透明度填充，与背景融合 -->
+    <path
+        android:pathData="M 26 30 H 82 A 6 6 0 0 1 88 36 V 72 A 6 6 0 0 1 82 78 H 26 A 6 6 0 0 1 20 72 V 36 A 6 6 0 0 1 26 30 Z"
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.10" />
+
+    <!-- 向左实心箭头（reverse 的主体） -->
+    <path
+        android:pathData="M 40 52 L 26 52 L 26 50 L 36 50 L 36 40 A 3 3 0 0 0 33 37 L 33 51 L 26 51 L 26 49 L 37 49 L 37 39 A 3 3 0 0 0 34 36 L 34 37 Z"
+        android:fillColor="#FFFFFF" />
+
+    <!-- 反方向的另一个箭头，形成 reverse 的双向对比 -->
+    <path
+        android:pathData="M 68 56 L 82 56 L 82 54 L 72 54 L 72 44 A 3 3 0 0 1 75 41 L 75 55 L 82 55 L 82 53 L 71 53 L 71 43 A 3 3 0 0 1 74 40 L 74 41 Z"
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.55" />
+
+    <!-- 中间的连接线，体现反转的过程 -->
+    <path
+        android:pathData="M 44 52 H 64"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round" />
+
+</vector>
