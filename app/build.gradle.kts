@@ -40,14 +40,38 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            val storePath = localProps.getProperty("PRAXIS_KEYSTORE")
-                ?: localProps.getProperty("WEBIJECT_KEYSTORE")
-            if (storePath != null && file(storePath).exists()) {
-                storeFile = file(storePath)
-                storePassword = localProps.getProperty("WEBIJECT_STORE_PASS")
-                keyAlias = localProps.getProperty("WEBIJECT_KEY_ALIAS")
-                keyPassword = localProps.getProperty("WEBIJECT_KEY_PASS")
+        /**
+         * 签名材料优先级：
+         *
+         * 1. **正式 release keystore** —— 从 local.properties 或环境变量读，
+         *    用于正式发布。本地开发时配 `local.properties`，CI 上用 secrets。
+         * 2. **CI 临时 keystore** —— 没有正式材料时（比如首次发布测试版），
+         *    CI 用 keytool 生成一个临时的，保证 release 包**可安装**。
+         *
+         * 为什么不直接留空：
+         * 留空产出的 release APK 是**未签名**的，Android 会拒绝安装。
+         * 用户要的是"可安装的测试版"，所以缺正式材料时必须回落到临时密钥。
+         */
+        val realKeystore = localProps.getProperty("WEBIJECT_KEYSTORE")
+            ?: System.getenv("RELEASE_KEYSTORE")
+
+        if (realKeystore != null && file(realKeystore).exists()) {
+            create("release") {
+                storeFile = file(realKeystore)
+                storePassword = System.getenv("RELEASE_STORE_PASS")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASS")
+            }
+        } else {
+            // CI 临时 keystore：环境变量由 workflow 注入
+            val ciKeystore = System.getenv("CI_KEYSTORE")
+            if (ciKeystore != null && file(ciKeystore).exists()) {
+                create("release") {
+                    storeFile = file(ciKeystore)
+                    storePassword = System.getenv("CI_STORE_PASS")
+                    keyAlias = System.getenv("CI_KEY_ALIAS")
+                    keyPassword = System.getenv("CI_KEY_PASS")
+                }
             }
         }
     }
