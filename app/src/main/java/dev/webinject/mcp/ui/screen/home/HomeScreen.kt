@@ -1,5 +1,6 @@
 package dev.webinject.mcp.ui.screen.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -209,12 +210,10 @@ private fun QuickAction(
 
 /** 无涟漪点击（Miuix 的交互反馈由组件自带，这里只要可点）。 */
 private fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier =
-    this.then(
-        androidx.compose.foundation.clickable(
-            interactionSource = null,
-            indication = null,
-            onClick = onClick,
-        )
+    this.clickable(
+        interactionSource = null,
+        indication = null,
+        onClick = onClick,
     )
 
 /** 使用说明卡。 */

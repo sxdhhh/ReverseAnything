@@ -52,7 +52,7 @@ import java.io.File
  * ## 为什么列表要能过滤
  *
  * `/proc/self/maps` 动辄几百上千行。不过滤的话找一段地址要翻很久。
- * 默认只显示 so（`/data/app/.../*.so`），用户可以改过滤词。
+ * 默认只显示 so（`/data/app` 下的 .so 文件），用户可以改过滤词。
  *
  * ## dump 的边界
  *

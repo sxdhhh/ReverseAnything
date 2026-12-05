@@ -208,7 +208,7 @@ object HostPanel {
      */
     private fun createAppIconView(ctx: Context, size: Int): View? = runCatching {
         val icon: android.graphics.drawable.Drawable =
-            ctx.packageManager.getApplicationIcon(MODULE_PACKAGE)
+            ctx.packageManager.getApplicationIcon(ModuleEntry.MODULE_PACKAGE)
         android.widget.ImageView(ctx).apply {
             layoutParams = FrameLayout.LayoutParams(size, size)
             setImageDrawable(icon)

@@ -63,8 +63,9 @@ class ModuleEntry : XposedModule() {
         // 模块资源：宿主进程里加载 Compose 面板时需要解析模块的 R.string / R.dimen。
         // 失败就退回系统资源 —— 宁可面板显示得朴素，也不能让模块加载失败。
         moduleRes = runCatching { ModuleResources.create(modulePath) }
-            .getOrElse {
-                Log.e(TAG, "加载模块资源失败，退回系统资源", it)
+            .getOrNull()
+            ?: run {
+                Log.w(TAG, "加载模块资源失败，退回系统资源")
                 Resources.getSystem()
             }
 
@@ -127,7 +128,7 @@ class ModuleEntry : XposedModule() {
             return
         }
 
-        log(Log.INFO, TAG, "package_ready ${param.packageName} process=${param.processName}")
+        log(Log.INFO, TAG, "package_ready ${param.packageName}")
 
         hookApplicationAttach(param)
     }
@@ -192,7 +193,13 @@ class ModuleEntry : XposedModule() {
         HookStatus.markHostRuntime(
             getRemotePreferences(Settings.PREF_NAME),
             packageName = param.packageName,
-            processName = param.processName,
+            // PackageReadyParam 没有 processName 字段；用进程名 API 取
+            processName = runCatching {
+                Class.forName("android.app.ActivityThread")
+                    .getDeclaredMethod("currentProcessName")
+                    .apply { isAccessible = true }
+                    .invoke(null) as? String
+            }.getOrNull() ?: param.packageName,
         )
 
         // 1) WebView 构造：装 JavascriptInterface + 打开调试

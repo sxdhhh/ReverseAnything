@@ -308,7 +308,7 @@ object ViewInspector {
 
     private fun describeAdapter(v: View): AdapterInfo? {
         if (v !is AdapterView<*>) return null
-        val adapter = v.adapter ?: return AdapterInfo(count = 0, adapterClass = "")
+        val adapter = v.adapter ?: return AdapterInfo(count = 0, adapterClass = "", viewTypeCount = 1)
         return AdapterInfo(
             count = adapter.count,
             adapterClass = adapter.javaClass.name,

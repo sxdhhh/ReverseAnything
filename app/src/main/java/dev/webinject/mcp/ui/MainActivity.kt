@@ -44,7 +44,6 @@ import dev.webinject.mcp.ui.screen.home.HomeScreen
 import dev.webinject.mcp.ui.screen.layout.LayoutScreen
 import dev.webinject.mcp.ui.screen.mcp.McpScreen
 import dev.webinject.mcp.ui.screen.memory.MemoryScreen
-import dev.webinject.mcp.ui.screen.memory.MemoryScreen
 import dev.webinject.mcp.ui.screen.resource.DumpXmlScreen
 import dev.webinject.mcp.ui.screen.resource.ResourceScreen
 import dev.webinject.mcp.ui.screen.scope.ScopeScreen

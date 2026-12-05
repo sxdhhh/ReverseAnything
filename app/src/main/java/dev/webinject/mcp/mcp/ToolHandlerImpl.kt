@@ -297,7 +297,7 @@ class ToolHandlerImpl(
                         put("type", e.type)
                         put("visible", e.visible)
                         put("disabled", e.disabled)
-                        put("value", e.value ?: JsonNull)
+                        put("value", (e.value?.let { JsonPrimitive(it) } ?: JsonNull) as JsonElement)
                         putJsonObject("rect") {
                             put("x", e.rect.x.toDouble())
                             put("y", e.rect.y.toDouble())
