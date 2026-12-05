@@ -2,7 +2,17 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
+    // ⚠️ 不要加 `alias(libs.plugins.kotlin.android)`：
+    // AGP 9.0 起**内置 Kotlin 支持**，再单独应用 org.jetbrains.kotlin.android
+    // 会直接致命失败（2026-12-06 CI 实测）：
+    //
+    //   Failed to apply plugin 'org.jetbrains.kotlin.android'
+    //   The 'org.jetbrains.kotlin.android' plugin is no longer required
+    //   for Kotlin support since AGP 9.0.
+    //   Solution: Remove the plugin from this project's build file.
+    //
+    // 参考 https://kotl.in/gradle/agp-built-in-kotlin
+    // compose / serialization 这两个 Kotlin 编译器插件仍然需要，保留。
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
@@ -99,10 +109,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
-    kotlin {
-        jvmToolchain(21)
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -121,6 +127,20 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+}
+
+/**
+ * Kotlin 工具链 —— **顶层块，不在 android {} 里面**。
+ *
+ * AGP 9 内置 Kotlin 支持后，`kotlin {}` 扩展依然可用，但作用域变了：
+ * 必须写在 `android {}` **之外**的顶层（参考 Praxis 的
+ * praxis.android.application.gradle.kts：`kotlin { jvmToolchain(...) }`
+ * 就在 android 块结束后）。
+ *
+ * 写成 android 块内部会导致 `Unresolved reference 'kotlin'`。
+ */
+kotlin {
+    jvmToolchain(21)
 }
 
 dependencies {
