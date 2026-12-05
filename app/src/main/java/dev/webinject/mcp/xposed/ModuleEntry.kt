@@ -382,7 +382,22 @@ class ModuleEntry : XposedModule() {
     companion object {
         private const val TAG = "WebInject/Module"
 
-        const val MODULE_PACKAGE = "dev.webinject.mcp"
+        /**
+         * 模块自己的包名。
+         *
+         * ## 为什么不能硬编码
+         *
+         * debug 变体的 applicationId 带 `.debug` 后缀
+         * （build.gradle.kts 的 `applicationIdSuffix = ".debug"`）。
+         * 硬编码 `dev.webinject.mcp` 会导致：
+         *  - `getApplicationIcon(MODULE_PACKAGE)` 抛 NameNotFoundException
+         *    （debug 版包名是 `dev.webinject.mcp.debug`），
+         *    悬浮球图标退回手绘；
+         *  - 「跳过模块自己」的判断依赖字符串前缀，容易在变体上失效。
+         *
+         * `BuildConfig.APPLICATION_ID` 由 Gradle 按变体注入，永远正确。
+         */
+        val MODULE_PACKAGE: String = BuildConfig.APPLICATION_ID
 
         /** 与 inject.js 的 `CFG.bridgeName` 必须逐字一致。 */
         const val BRIDGE_NAME = "__WEBINJECT_BRIDGE__"

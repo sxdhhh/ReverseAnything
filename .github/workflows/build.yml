@@ -55,6 +55,12 @@ jobs:
       - name: 核对 Gradle 版本目录引用（libs.* 必须能在 toml 中解析）
         run: python3 tools/check_gradle_refs.py
 
+      - name: 验证注入脚本（语法 + Java↔JS 契约）
+        # 注入脚本是运行时字符串，Kotlin 编译器完全检查不到。
+        # 占位符替换错、JS 语法错、Java 调的方法 JS 没暴露 ——
+        # 这三类问题都只表现为「模块装了但没反应」，没有任何报错。
+        run: node tools/verify_inject.js
+
   # ── 构建：与 lint **并行**，不依赖 lint 结果 ──────────────
   build:
     name: 构建 APK
