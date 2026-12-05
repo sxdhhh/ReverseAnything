@@ -52,6 +52,9 @@ jobs:
       - name: 核对组件参数名（命名参数必须与真实签名一致）
         run: python3 tools/check_params.py
 
+      - name: 核对 Gradle 版本目录引用（libs.* 必须能在 toml 中解析）
+        run: python3 tools/check_gradle_refs.py
+
   # ── 构建：与 lint **并行**，不依赖 lint 结果 ──────────────
   build:
     name: 构建 APK

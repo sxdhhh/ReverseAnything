@@ -146,13 +146,16 @@ kotlin {
 dependencies {
     // ── Xposed API：compileOnly，运行时由 LSPosed 提供 ──
     // 打进 APK 会导致与宿主里的 API 类冲突（重复类）。
-    compileOnly(libs.xposed.api)
+    //
+    // ⚠️ 访问器是 `libs.libxposed.api`（对应 toml 的 `libxposed-api`），
+    // 不是 `libs.xposed.api` —— 后者会 Unresolved reference（CI 实测）。
+    compileOnly(libs.libxposed.api)
 
     // ── Xposed 服务端接口：必须 implementation ──
     // 它提供 XposedProvider（要在 Manifest 注册的 ContentProvider）与
     // XposedServiceHelper（我们主动调用的类）。框架不会替我们提供这两者。
     // 作用软件页的「作用域读写」完全依赖它。
-    implementation(libs.xposed.service)
+    implementation(libs.libxposed.service)
 
     // ── AndroidX 基础 ──
     implementation(libs.androidx.core.ktx)
