@@ -18,8 +18,12 @@
  * 在里面提取顶层属性名。
  */
 const fs = require('fs');
+const path = require('path');
 
-const TPL = '/root/WebInjectMCP/app/src/main/assets/inject.js';
+// ⚠️ 路径必须从脚本自身位置推导：CI 上代码在 /home/runner/work/...，
+// 硬编码 /root/WebInjectMCP 会直接 EACCES/NotFound（2026-12-06 CI 实测）。
+const ROOT = path.resolve(__dirname, '..');
+const TPL = path.join(ROOT, 'app/src/main/assets/inject.js');
 let src = fs.readFileSync(TPL, 'utf8');
 
 const SUBS = {
@@ -101,7 +105,7 @@ if (!exposed) {
 }
 
 // ── Java 侧调用的方法 ──────────────────────────────────────────
-const javaPath = '/root/WebInjectMCP/app/src/main/java/dev/webinject/mcp/mcp/ToolHandlerImpl.kt';
+const javaPath = path.join(ROOT, 'app/src/main/java/dev/webinject/mcp/mcp/ToolHandlerImpl.kt');
 const java = fs.existsSync(javaPath) ? fs.readFileSync(javaPath, 'utf8') : '';
 const called = new Set();
 for (const m of java.matchAll(/__ewi\.([A-Za-z_$][\w$]*)/g)) called.add(m[1]);
