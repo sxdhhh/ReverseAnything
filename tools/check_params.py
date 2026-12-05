@@ -27,7 +27,7 @@ import re
 import sys
 
 MIUIX = pathlib.Path(os.environ.get('MIUIX_ROOT', '/root/repos/miuix'))
-SRC = pathlib.Path('/root/WebInjectMCP/app/src/main/java')
+SRC = pathlib.Path(__file__).resolve().parent.parent / 'app/src/main/java'
 
 sigs = {}
 
