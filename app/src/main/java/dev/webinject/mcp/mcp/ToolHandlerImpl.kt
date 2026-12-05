@@ -537,18 +537,36 @@ class ToolHandlerImpl(
 
     private fun err(msg: String): JsonElement = buildJsonObject { put("error", msg) }
 
-    private fun toJsonObj(map: Map<String, String>): JsonObject = JsonObject(
-        map.mapValues { (_, v) -> JsonPrimitive(v) as JsonElement },
-    )
-
     /**
-     * Map&lt;String, Int&gt; 版本（CaptureStats 的统计字段是 Int）。
+     * Map 转 JsonObject。
      *
-     * 为什么要单独一个重载：Kotlin 的 Map 不协变于值类型，
-     * Map&lt;String,Int&gt; 不能传给 Map&lt;String,String&gt; 参数。
+     * ## 为什么用 `Map<String, *>` 而不是两个重载
+     *
+     * 我最初写了 `Map<String,String>` 和 `Map<String,Int>` 两个重载，
+     * 编译直接失败（2026-12-06 CI 实测）：
+     *
+     * ```
+     * Platform declaration clash: The following declarations have the same
+     * JVM signature (toJsonObj(Ljava/util/Map;)Lkotlinx/serialization/json/JsonObject;)
+     * ```
+     *
+     * 原因是 **JVM 泛型擦除**：两个重载擦除后都是 `toJsonObj(Map)`，
+     * 签名完全相同。Kotlin 层面看着是两个函数，字节码层面是一个。
+     *
+     * 解法：用一个 `Map<String, *>` 版本，内部按运行时类型分派。
+     * 这样既能处理 String 也能处理 Int/Long/Boolean。
      */
-    private fun toJsonObj(map: Map<String, Int>): JsonObject = JsonObject(
-        map.mapValues { (_, v) -> JsonPrimitive(v) as JsonElement },
+    private fun toJsonObj(map: Map<String, *>): JsonObject = JsonObject(
+        map.mapValues { (_, v) ->
+            when (v) {
+                null -> JsonNull
+                is JsonElement -> v
+                is String -> JsonPrimitive(v)
+                is Number -> JsonPrimitive(v)
+                is Boolean -> JsonPrimitive(v)
+                else -> JsonPrimitive(v.toString())
+            }
+        },
     )
 
     private fun JsonElement.jsonStr(): String? = (this as? JsonPrimitive)?.contentOrNull
