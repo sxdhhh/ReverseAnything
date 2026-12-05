@@ -1,0 +1,116 @@
+[versions]
+# ══════════════════════════════════════════════════════════════════
+#  工具链版本 —— 由 miuix 0.9.4 硬约束反推（不是随便填的）
+# ══════════════════════════════════════════════════════════════════
+#
+# miuix 0.9.4 的 AAR 元数据里写着：
+#   minCompileSdk=37
+#   minAndroidGradlePluginVersion=1.0.0
+#
+# 而它的源码 build-plugins 里 AGP 9.4.1 / Kotlin 2.4.20 / compileSdk 37。
+# 用低于 37 的 compileSdk 会直接构建失败：
+#   "Dependency 'miuix-ui-android:0.9.4' requires compileSdk 37 or later"
+#
+# 这套组合在 Praxis 上已实机验证可用，直接对齐。
+agp = "9.4.1"
+kotlin = "2.4.20"
+coreKtx = "1.18.0"
+lifecycle = "2.9.4"
+# ⚠️ 不能低于 1.13.0 —— miuix 0.9.4 的 PopupEntry 内部用 NavigationBackHandler，
+# 从 LocalNavigationEventDispatcherOwner 取宿主且该 Local 无 fallback 值。
+# activity 1.13.0 起 ComponentActivity 才实现 NavigationEventDispatcherOwner。
+activityCompose = "1.13.0"
+navigationEvent = "1.2.0"
+composeBom = "2026.08.00"
+composeUi = "1.12.0"
+# Miuix：与 Praxis 同一套（0.9.4 是当前稳定线）
+miuix = "0.9.4"
+# libxposed modern API 102（用户指定）。
+#
+# ## 为什么是 102 而不是旧版 de.robv.android.xposed
+#
+# 本项目对齐「老挂戏老叟」(cn.nizou.sxd) 的做法，它用的就是 102：
+#   - 入口类是 `object : XposedModule()`
+#   - 回调是 `onModuleLoaded` / `onPackageReady`
+#   - hook 用 `hook(executable).setId(id).intercept { chain -> }`
+#   - `apiVersion` / `frameworkName` 由框架注入，用于激活检测与兼容判断
+#   - `getRemotePreferences(name)` 提供跨进程配置（激活状态靠它）
+#
+# 这些能力旧版 API 都没有。而且 102 的 `hook()` 返回 HookBuilder，
+# 支持热重载（`setId` 后框架可识别并替换），这是用户要求的「热注入」的基础。
+#
+# ⚠️ compileOnly：运行时由 LSPosed 提供，打进 APK 会重复类。
+libxposed = "102.0.0"
+# 用来自动抓 WebView 请求的底层钩子不需要额外库：
+# 我们直接 hook WebView 的 loadUrl / postUrl / WebResourceRequest 链路。
+kotlinxSerialization = "1.7.3"
+kotlinxCoroutines = "1.9.0"
+nanoid = "1.0.0"
+# libxposed 的「服务端」接口。与 api 不同，这个**必须打进 APK**：
+# 它提供 XposedProvider（ContentProvider），框架通过它把 IBinder 递进来，
+# 我们才能拿到 XposedService → getScope() / requestScope() / removeScope()。
+# api 是框架注入的（compileOnly），service 是我们自己的（implementation）。
+libxposedService = "102.0.0"
+
+[libraries]
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
+compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
+# Compose Animation：`AnimatedVisibility` / `fadeIn` / `fadeOut` / `tween` 等。
+# foundation 只传递 animation-core，animation 需显式声明。
+compose-animation = { module = "androidx.compose.animation:animation" }
+
+# navigationevent：miuix 0.9.4 的 PopupEntry 内部走 NavigationBackHandler，
+# 从 LocalNavigationEventDispatcherOwner 取宿主，该 Local **无 fallback 值**。
+# activity 1.13.0+ 的 ComponentActivity 才实现 NavigationEventDispatcherOwner，
+# 但 Compose 侧仍需 navigationevent-compose 提供 CompositionLocal 绑定。
+# 版本不单独钉：由 miuix（要求 >=1.1.2）与 activity-compose 共同裁决，取高版本。
+androidx-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationEvent" }
+
+# Miuix 全家桶（-android 变体，与 Praxis 一致）
+miuix-core = { module = "top.yukonga.miuix.kmp:miuix-core-android", version.ref = "miuix" }
+miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
+miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
+miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons-android", version.ref = "miuix" }
+miuix-nav = { module = "top.yukonga.miuix.kmp:miuix-nav-android", version.ref = "miuix" }
+# miuix-shader 的 minSdk 是 24，与项目兼容；它被 miuix-blur 依赖。
+miuix-shader = { module = "top.yukonga.miuix.kmp:miuix-shader-android", version.ref = "miuix" }
+
+# 渐变模糊（progressiveTextureBlur）。Praxis 用的就是这一套。
+# ⚠️ miuix-blur 的 minSdk = 33，而本项目 minSdk = 26。
+# 放行方式是 Manifest 的 tools:overrideLibrary（见 AndroidManifest.xml 顶部），
+# 与 Praxis 的做法一致：manifest merger 不再因 minSdk 冲突直接失败，
+# 运行时低版本走我们自己的纯色蒙版降级（BlurExt.kt），不会触到 shader 实现。
+miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur-android", version.ref = "miuix" }
+
+# libxposed modern API 102。
+# compileOnly：运行时由 LSPosed 注入，打进 APK 会造成重复类。
+# 见 [versions] 里的说明为什么选 102。
+libxposed-api = { module = "io.github.libxposed:api", version.ref = "libxposed" }
+
+# libxposed 服务端接口（XposedService / XposedProvider / XposedServiceHelper）。
+# 与 api 相反，这个**必须 implementation 打进 APK**：
+#   - XposedProvider 要在我们 Manifest 里注册成 ContentProvider，
+#     框架才能把 IBinder 递进来；
+#   - XposedServiceHelper.registerListener() 是我们主动调用的入口类，
+#     运行时框架不会替我们提供它。
+libxposed-service = { module = "io.github.libxposed:service", version.ref = "libxposedService" }
+
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

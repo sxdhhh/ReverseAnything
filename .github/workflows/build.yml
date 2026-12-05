@@ -1,0 +1,113 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── 静态护栏：先跑，不通过就不浪费构建机时 ──
+  lint:
+    name: 静态检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 拉取 miuix 源码（参数名核对要用）
+        run: |
+          git clone --depth 1 --filter=blob:none \
+            https://github.com/miuix-kotlin-multiplatform/miuix /tmp/miuix
+          mkdir -p /root/repos
+          ln -sfn /tmp/miuix /root/repos/miuix
+
+      - name: 跑静态检查
+        run: python3 tools/check_sources.py
+
+      - name: 核对 miuix API（字段/组件是否真实存在）
+        run: python3 tools/check_miuix_api.py
+
+      - name: 核对组件参数名（命名参数必须与真实签名一致）
+        run: python3 tools/check_params.py
+
+  # ── 构建 ──
+  build:
+    name: 构建 APK
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 设置 JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: 设置 Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 缓存 Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', '**/libs.versions.toml', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: 赋予 gradlew 执行权限
+        run: chmod +x gradlew || true
+
+      - name: 构建 debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace --no-daemon
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: 构建 release APK（有签名材料时才签）
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.jks
+            cat >> local.properties <<EOF
+          WEBIJECT_KEYSTORE=$PWD/release.jks
+          WEBIJECT_STORE_PASS=$KEYSTORE_PASS
+          WEBIJECT_KEY_ALIAS=$KEY_ALIAS
+          WEBIJECT_KEY_PASS=$KEY_PASS
+          EOF
+          fi
+          ./gradlew :app:assembleRelease --stacktrace --no-daemon
+
+      - name: 发布 Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+          generate_release_notes: true

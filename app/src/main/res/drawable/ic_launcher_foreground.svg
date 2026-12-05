@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+    <!--
+      Reverse Anything 软件图标（SVG 源文件，非压缩位图）。
+
+      设计意图：反向（reverse）的意象 —— 圆角方框承载一个向左的实心箭头。
+      使用纯路径绘制，避免任何第三方资源。
+
+      尺寸遵循 Android 自适应图标约定：108dp 容器，安全区内内容缩放。
+    -->
+    <!-- 外框：圆角矩形，使用描边而非填充，方便与背景融合 -->
+    <path
+        d="M 26 30 H 82 A 6 6 0 0 1 88 36 V 72 A 6 6 0 0 1 82 78 H 26 A 6 6 0 0 1 20 72 V 36 A 6 6 0 0 1 26 30 Z"
+        fill="#FFFFFF"
+        fill-opacity="0.10" />
+    <!-- 向左实心箭头（reverse 的主体） -->
+    <path
+        d="M 40 52 L 26 52 L 26 50 L 36 50 L 36 40 A 3 3 0 0 0 33 37 L 33 51 L 26 51 L 26 49 L 37 49 L 37 39 A 3 3 0 0 0 34 36 L 34 37 Z"
+        fill="#FFFFFF" />
+    <!-- 反方向的另一个箭头，形成 reverse 的双向对比 -->
+    <path
+        d="M 68 56 L 82 56 L 82 54 L 72 54 L 72 44 A 3 3 0 0 1 75 41 L 75 55 L 82 55 L 82 53 L 71 53 L 71 43 A 3 3 0 0 1 74 40 L 74 41 Z"
+        fill="#FFFFFF"
+        fill-opacity="0.55" />
+    <!-- 中间的连接线，体现反转的过程 -->
+    <path
+        d="M 44 52 H 64"
+        stroke="#FFFFFF"
+        stroke-width="2.5"
+        stroke-linecap="round" />
+</svg>

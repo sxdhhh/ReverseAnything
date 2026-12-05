@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      ══════════════════════════════════════════════════════════════
+        minSdk 覆盖：miuix 各 AAR 声明 minSdkVersion=33，本项目是 26
+      ══════════════════════════════════════════════════════════════
+
+      不加这一行的后果是 manifest merger 阶段**直接失败**：
+        "uses-sdk:minSdkVersion 26 cannot be smaller than version 33
+         declared in library [top.yukonga.miuix.kmp:miuix-blur-android:0.9.4]"
+
+      放行是安全的，因为：
+        - miuix-ui / core / icons / preference / nav 实际实现只用 API 24 的东西
+          （它们的 AndroidManifest 里也确实是 24，只有 blur 是 33）；
+        - blur 真需要 33（RenderEffect / RuntimeShader 在 API 31 / 33 才可用），
+          而本项目在调用前有 `isBlurSupported()` 判断 + 纯色蒙版降级，
+          低版本永远不会触到 shader 实现路径。
+
+      这与 Praxis 的做法一致（它 minSdk=28 也这么放行 miuix.blur）。
+    -->
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.core,top.yukonga.miuix.kmp.ui,top.yukonga.miuix.kmp.blur,top.yukonga.miuix.kmp.shader,top.yukonga.miuix.kmp.icons,top.yukonga.miuix.kmp.preference,top.yukonga.miuix.kmp.nav" />
+
+    <!--
+      ══════════════════════════════════════════════════════════════
+        LSPosed 模块注册
+      ══════════════════════════════════════════════════════════════
+
+      三个 meta-data 缺一不可，少任何一个 LSPosed 管理器都不会把这个
+      APK 认成模块（表现为「已安装但模块列表里没有」）：
+
+        xposedmodule       → 标记这是 Xposed 模块
+        xposeddescription  → 模块列表里显示的简介
+        xposedminversion   → 最低 API 版本。93 = LSPosed 的 modern API 基线
+
+      ⚠️ xposedminversion 写 93 而不是 82：
+      82 是旧版 XposedBridge 的版本号，modern API（io.github.libxposed）
+      要求 93+。写 82 会在 LSPosed 上被判定为「旧 API 模块」，
+      虽然仍能加载，但拿不到 modern API 的能力（如 XposedInterface）。
+    -->
+    <application
+        android:name=".PraxisApplication"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.WebInjectMCP"
+        tools:targetApi="35">
+
+        <meta-data
+            android:name="xposedmodule"
+            android:value="true" />
+        <meta-data
+            android:name="xposeddescription"
+            android:value="给所有 WebView 注入 eruda 控制台 + 抓包落盘 + MCP 服务" />
+        <meta-data
+            android:name="xposedminversion"
+            android:value="93" />
+
+        <!--
+          模块作用域声明（可选但推荐）：
+          不写 scope 时 LSPosed 默认「全部应用」，用户需要手动勾选。
+          这里显式列出常见浏览器，让首次安装后开箱即用。
+          ⚠️ 用户仍可在 LSPosed 里改，这只是默认值。
+        -->
+        <meta-data
+            android:name="xposedscope"
+            android:resource="@array/xposed_scope" />
+
+        <!--
+          ══════════════════════════════════════════════════════════
+            libxposed 服务端通道（作用软件页的命脉）
+          ══════════════════════════════════════════════════════════
+
+          为什么必须有这一段：
+          「作用软件」页要读/写模块作用域，而作用域是框架管的。
+          libxposed 的 api 包里**没有**任何作用域方法（官方 index-all 里
+          搜不到 getScope / setScope）。作用域读写全在 service 包：
+
+            io.github.libxposed.service.XposedService
+                getScope(): List<String>
+                requestScope(List<String>, OnScopeEventListener)
+                removeScope(List<String>)
+
+          而拿到 XposedService 的唯一途径是 XposedProvider：
+          框架把 IBinder 通过 ContentProvider.call() 递进来，
+          XposedProvider 再转给 XposedServiceHelper.onBinderReceived()。
+
+          authorities 的格式是硬约束：`${applicationId}.XposedService`，
+          与 service 包自带 Manifest 里的声明逐字一致。
+          写错（或多加后缀）框架就找不到入口，表现是
+          「作用软件页永远显示未连接」。
+        -->
+        <provider
+            android:name="io.github.libxposed.service.XposedProvider"
+            android:authorities="${applicationId}.XposedService"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
+        <!-- 模块自己的设置界面 -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.WebInjectMCP">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          MCP 服务：跑在模块自己的进程里，通过 HTTP + SSE 对外提供。
+          用 Service 而不是 Activity，这样用户切走后服务仍在（前台服务）。
+        -->
+        <service
+            android:name=".mcp.McpService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- 抓包落盘用：Android 10+ 需要 MANAGE_EXTERNAL_STORAGE 或 SAF -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+    <!--
+      权限说明：
+        INTERNET        → MCP 服务监听 + 抓包
+        FOREGROUND_SERVICE → MCP 前台服务
+        POST_NOTIFICATIONS → 前台服务通知（Android 13+ 必须）
+        MANAGE_EXTERNAL_STORAGE → 抓包落盘到任意目录（Android 11+ 需用户手动授权）
+        WRITE_EXTERNAL_STORAGE → Android 10 及以下的兜底
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+
+    <!--
+      「作用软件」页要列出设备上所有可启动应用，供用户勾选作用域。
+      Android 11+ 的包可见性限制会让我们只看到十几个包，
+      必须声明 QUERY_ALL_PACKAGES 才能拿到完整列表。
+    -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
+</manifest>

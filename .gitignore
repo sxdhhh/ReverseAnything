@@ -1,0 +1,33 @@
+# ── Gradle / 构建产物 ──
+.gradle/
+build/
+*/build/
+**/build/
+
+# ── Android 产物 ──
+*.apk
+*.aab
+*.ap_
+*.dex
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+!**/libs/*.jar
+
+# ── IDE ──
+.idea/
+*.iml
+.vscode/
+local.properties
+
+# ── 签名材料（绝不入库）──
+*.jks
+*.keystore
+*.p12
+release.jks
+
+# ── 系统 ──
+.DS_Store
+Thumbs.db
+
+# ── 临时脚本 ──
+tools/_*.py

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      主题基座：Miuix 自己管配色，这里只需要一个不带 ActionBar 的壳。
+      ⚠️ 不能用 Material3 的 Theme.Material3.*：那会与 Miuix 的
+      MiuixTheme 抢 windowBackground，表现为启动瞬间闪一下白/黑。
+    -->
+    <style name="Theme.WebInjectMCP" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- 抓包导出：/sdcard/Android/data/<pkg>/files/captures/ -->
+    <external-files-path
+        name="captures"
+        path="captures/" />
+    <!-- 内部存储兜底 -->
+    <files-path
+        name="internal_captures"
+        path="captures/" />
+</paths>

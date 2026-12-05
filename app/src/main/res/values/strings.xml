@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Reverse Anything</string>
+    <!-- Tab 标签（底部导航四项） -->
+    <string name="tab_home">主页</string>
+    <string name="tab_scope">作用软件</string>
+    <string name="tab_tools">功能</string>
+    <string name="tab_settings">设置</string>
+
+    <!-- 概览 -->
+    <string name="home_status">运行状态</string>
+    <string name="home_inject_enabled">网页注入</string>
+    <string name="home_inject_summary">给作用域内所有 WebView 注入 eruda 控制台</string>
+    <string name="home_capture_enabled">抓包</string>
+    <string name="home_capture_summary">记录所有 WebView 的请求与响应</string>
+    <string name="home_mcp_enabled">MCP 服务</string>
+    <string name="home_mcp_summary">让 AI 通过 MCP 协议读取抓包内容</string>
+    <string name="home_scope_hint">作用域在 LSPosed 管理器中配置</string>
+
+    <!-- 抓包 -->
+    <string name="capture_title">抓包记录</string>
+    <string name="capture_empty">还没有抓到请求。\n打开作用域内的浏览器访问任意网页试试。</string>
+    <string name="capture_clear">清空</string>
+    <string name="capture_export">导出</string>
+    <string name="capture_count">共 %1$d 条</string>
+
+    <!-- MCP -->
+    <string name="mcp_title">MCP 服务</string>
+    <string name="mcp_port">监听端口</string>
+    <string name="mcp_port_summary">AI 通过 http://127.0.0.1:端口/mcp 连接</string>
+    <string name="mcp_start">启动服务</string>
+    <string name="mcp_stop">停止服务</string>
+    <string name="mcp_running">运行中</string>
+    <string name="mcp_stopped">已停止</string>
+
+    <!-- 设置 -->
+    <string name="settings_save_path">抓包保存目录</string>
+    <string name="settings_save_path_summary">留空则只存内存，不落盘</string>
+    <string name="settings_eruda_cdn">eruda CDN 地址</string>
+    <string name="settings_eruda_cdn_summary">默认走 jsdelivr，可换国内镜像</string>
+    <string name="settings_max_records">内存保留条数</string>
+    <string name="settings_max_records_summary">超出后丢弃最旧的记录</string>
+    <string name="settings_auto_inject">自动注入</string>
+    <string name="settings_auto_inject_summary">页面加载完成时自动注入 eruda</string>
+    <string name="settings_show_float">显示悬浮按钮</string>
+    <string name="settings_show_float_summary">在页面右下角显示一个可拖动的入口</string>
+    <string name="settings_about">关于</string>
+</resources>
