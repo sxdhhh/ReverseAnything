@@ -122,8 +122,9 @@ fun AppContent(
     val barColor = resolveBarColor(settings)
     val backdrop = rememberContentBackdrop(enableBlur, barColor)
 
-    // 二级页栈为空 → 显示一级页
-    val showMain = navigator.backStackSize() == 0
+    // 初始栈只有 Home（size == 1）→ 显示一级页。
+    // push 二级页后 size >= 2 → 走 NavDisplay。
+    val showMain = navigator.backStackSize() <= 1
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
         // 容器层挂采样源 —— 一级页(MainShell)与二级页(NavDisplay)都在其下，
@@ -168,6 +169,18 @@ fun AppContent(
                         cornerClipRadius = rememberNavSystemCornerRadius(),
                     ),
                 ) {
+                    // Home 是栈底，push 二级页后作为转场底层。
+                    // 这里渲染一级页，让二级页从主界面之上滑入。
+                    entry<Route.Home> {
+                        MainShell(
+                            settings = settings,
+                            settingsVersion = settingsVersion,
+                            onSettingsChanged = { settingsVersion++ },
+                            backdrop = backdrop,
+                            barColor = barColor,
+                            floating = floatingBar,
+                        )
+                    }
                     entry<Route.Layout> { LayoutScreen(backdrop, barColor) }
                     entry<Route.ClassBrowse> { ClassBrowseScreen(backdrop, barColor) }
                     entry<Route.Dex> { DexScreen(backdrop, barColor) }
