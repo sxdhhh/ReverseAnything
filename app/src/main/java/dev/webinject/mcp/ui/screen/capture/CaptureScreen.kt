@@ -91,7 +91,6 @@ fun CaptureScreen(
 
     
     top.yukonga.miuix.kmp.basic.Scaffold(
-        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -236,11 +235,11 @@ private fun RecordDetail(r: CapturedRequest, onDismiss: () -> Unit) {
             ),
     ) {
         Card(
-        pressFeedbackType = PressFeedbackType.Tilt,
-            Modifier
+            modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp)
                 .align(Alignment.BottomCenter),
+            pressFeedbackType = PressFeedbackType.Tilt,
         ) {
             Column(
                 Modifier

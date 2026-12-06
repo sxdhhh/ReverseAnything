@@ -74,7 +74,6 @@ fun ToolsScreen(
 
     
     top.yukonga.miuix.kmp.basic.Scaffold(
-        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(

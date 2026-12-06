@@ -16,6 +16,11 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
 @Serializable
 sealed interface Route : NavKey, Parcelable {
 
+    /** 首页：初始路由，保证 back stack 非空。 */
+    @Parcelize
+    @Serializable
+    data object Home : Route
+
     /** 布局检查：窗口选择 + View 树 + 详情。 */
     @Parcelize
     @Serializable

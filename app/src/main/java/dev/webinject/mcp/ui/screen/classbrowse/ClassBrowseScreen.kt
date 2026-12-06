@@ -106,7 +106,6 @@ fun ClassBrowseScreen(
 
     
     top.yukonga.miuix.kmp.basic.Scaffold(
-        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -257,11 +256,11 @@ private fun ClassPreviewSheet(p: ClassInspector.ClassStructure, onDismiss: () ->
             .clickable(interactionSource = null, indication = null, onClick = onDismiss),
     ) {
         Card(
-        pressFeedbackType = PressFeedbackType.Tilt,
-            Modifier
+            modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
                 .padding(12.dp),
+            pressFeedbackType = PressFeedbackType.Tilt,
         ) {
             Column(
                 Modifier
