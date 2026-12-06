@@ -15,8 +15,8 @@
 minApiVersion=30
 targetApiVersion=102
 # moduleVersion 与 build.gradle.kts 的 versionName 保持一致
-moduleVersion=1.0.0-beta.2
-moduleVersionCode=2
+moduleVersion=1.0.0-beta.3
+moduleVersionCode=3
 
 # 入口类：必须继承 io.github.libxposed.api.XposedModule
 mainClass=dev.webinject.mcp.xposed.ModuleEntry

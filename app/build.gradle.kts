@@ -41,8 +41,8 @@ android {
         applicationId = "dev.webinject.mcp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.0-beta.2"
+        versionCode = 3
+        versionName = "1.0.0-beta.3"
 
         // 模块描述：LSPosed 管理器读这两个 meta-data 显示名称与简介
         buildConfigField("String", "MODULE_NAME", "\"Reverse Anything\"")
