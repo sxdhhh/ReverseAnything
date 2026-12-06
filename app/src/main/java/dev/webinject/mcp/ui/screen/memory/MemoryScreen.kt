@@ -45,6 +45,12 @@ import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 内存浏览页（二级页）：maps 列表 + 地址段 dump。
@@ -107,8 +113,11 @@ fun MemoryScreen(
             }.onFailure { msg = "失败：${it.message}" }
         }
     }
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -136,7 +145,11 @@ fun MemoryScreen(
                 .padding(padding)
         ) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -145,12 +158,17 @@ fun MemoryScreen(
                         value = filter,
                         onValueChange = { filter = it },
                         label = "路径过滤（如 .so / apk / dex）",
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
                         singleLine = true,
                     )
                 }
                 item {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text("手动 dump 地址段", fontWeight = FontWeight.Medium)
                             Spacer(Modifier.height(6.dp))
@@ -189,7 +207,9 @@ fun MemoryScreen(
                     )
                 }
                 items(maps, key = { "${it.start}_${it.pathname}" }) { m ->
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Column(
                             Modifier
                                 .fillMaxWidth()
@@ -221,7 +241,9 @@ fun MemoryScreen(
                 Box(
                     Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(16.dp),
                 ) {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Row(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(m, modifier = Modifier.weight(1f))
                             Text(

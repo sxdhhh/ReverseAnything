@@ -47,6 +47,12 @@ import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * MCP 服务页（二级页）。
@@ -83,8 +89,11 @@ fun McpScreen(
     }
 
     LaunchedEffect(Unit) { reload() }
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -107,7 +116,11 @@ fun McpScreen(
         containerColor = MiuixTheme.colorScheme.surface,
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
@@ -118,7 +131,9 @@ fun McpScreen(
         ) {
             // ── 当前进程状态 ──
             item {
-                Card {
+                Card(
+                    pressFeedbackType = PressFeedbackType.Tilt,
+                ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             val on = McpRuntime.isRunning
@@ -139,7 +154,9 @@ fun McpScreen(
 
             // ── 连接指引 ──
             item {
-                Card {
+                Card(
+                    pressFeedbackType = PressFeedbackType.Tilt,
+                ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                         Text("连接方式", fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(8.dp))
@@ -174,7 +191,9 @@ fun McpScreen(
             }
             if (endpoints.isEmpty()) {
                 item {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Text(
                             "还没有端点。在目标应用内打开面板后，该进程的 MCP 会注册到这里。",
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -184,7 +203,9 @@ fun McpScreen(
                 }
             } else {
                 items(endpoints, key = { it.port }) { ep ->
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(
                                 "${ep.packageName}  :${ep.port}",
@@ -214,7 +235,9 @@ fun McpScreen(
                     .padding(16.dp),
                 contentAlignment = Alignment.BottomCenter,
             ) {
-                Card {
+                Card(
+                    pressFeedbackType = PressFeedbackType.Tilt,
+                ) {
                     Text(msg, modifier = Modifier.padding(12.dp))
                 }
             }

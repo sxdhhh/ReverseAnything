@@ -34,6 +34,12 @@ import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 作用软件页（一级页 2/4）—— 用户新要求的核心页。
@@ -68,8 +74,11 @@ fun ScopeScreen(
     innerPadding: PaddingValues,
 ) {
     val state by ScopeManager.state.collectAsState()
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -82,7 +91,11 @@ fun ScopeScreen(
         containerColor = MiuixTheme.colorScheme.surface,
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
@@ -113,7 +126,9 @@ fun ScopeScreen(
             // ── 错误提示 ──
             state.lastError?.let { err ->
                 item {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(
                                 err,
@@ -127,7 +142,9 @@ fun ScopeScreen(
             // ── 应用列表 ──
             if (state.installedApps.isEmpty()) {
                 item {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             Text(
                                 if (state.connected) "正在读取应用列表…"
@@ -164,7 +181,9 @@ fun ScopeScreen(
 @Composable
 private fun ConnectionCard(state: ScopeManager.State) {
     val color = if (state.connected) Color(0xFF2E7D32) else Color(0xFFE65100)
-    Card {
+    Card(
+        pressFeedbackType = PressFeedbackType.Tilt,
+    ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // 状态圆点：连上 = 绿，未连 = 橙
@@ -210,7 +229,9 @@ private fun AppRow(
     enabled: Boolean,
     onToggle: () -> Unit,
 ) {
-    Card {
+    Card(
+        pressFeedbackType = PressFeedbackType.Tilt,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

@@ -41,6 +41,12 @@ import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 import java.util.zip.ZipFile
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 资源工具页（二级页）：Dump Xml + Assets 浏览导出。
@@ -121,8 +127,11 @@ fun ResourceScreen(
                 .onFailure { msg = "导出失败：${it.message}" }
         }
     }
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -145,12 +154,18 @@ fun ResourceScreen(
                 .padding(padding)
         ) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 item {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text("APK 路径", fontWeight = FontWeight.Medium)
                             Text(
@@ -176,7 +191,9 @@ fun ResourceScreen(
 
                 if (!loading && apkAssets.isEmpty()) {
                     item {
-                        Card {
+                        Card(
+                            pressFeedbackType = PressFeedbackType.Tilt,
+                        ) {
                             Text(
                                 "没有读到 Assets。可能是 APK 路径不可达，或该应用确实没有 assets。",
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -188,7 +205,9 @@ fun ResourceScreen(
 
                 items(apkAssets.size) { i ->
                     val entry = apkAssets[i]
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Row(
                             Modifier
                                 .fillMaxWidth()
@@ -209,7 +228,9 @@ fun ResourceScreen(
                 Box(
                     Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(16.dp),
                 ) {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Row(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(m, modifier = Modifier.weight(1f))
                             Text(

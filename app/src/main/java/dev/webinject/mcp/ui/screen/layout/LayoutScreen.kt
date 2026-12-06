@@ -1,6 +1,7 @@
 package dev.webinject.mcp.ui.screen.layout
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -55,6 +56,12 @@ import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 布局检查页（二级页）：完整 View 树。
@@ -106,8 +113,11 @@ fun LayoutScreen(
     }
 
     LaunchedEffect(Unit) { reload() }
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -164,7 +174,11 @@ fun LayoutScreen(
                 }
 
                 else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
                     contentPadding = PaddingValues(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -208,7 +222,9 @@ fun LayoutScreen(
                         .align(Alignment.BottomCenter)
                         .padding(16.dp),
                 ) {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Row(
                             Modifier.fillMaxWidth().padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -245,7 +261,9 @@ private fun WindowCard(
     onToggleExpand: (Int) -> Unit,
     onDetail: (Int) -> Unit,
 ) {
-    Card {
+    Card(
+        pressFeedbackType = PressFeedbackType.Tilt,
+    ) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(
                 "${window.title}  ${window.width}×${window.height}",
@@ -272,7 +290,11 @@ private fun NodeRow(
         label = "chevron",
     )
 
-    Column(Modifier.fillMaxWidth()) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .animateContentSize(),   // 展开/收起时高度平滑过渡
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -354,6 +376,7 @@ private fun ViewDetailSheet(
             ),
     ) {
         Card(
+        pressFeedbackType = PressFeedbackType.Tilt,
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)

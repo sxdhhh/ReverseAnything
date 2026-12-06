@@ -117,12 +117,13 @@ fun rememberContentBackdrop(enableBlur: Boolean, barColor: Color): LayerBackdrop
 fun BlurredBar(
     backdrop: LayerBackdrop?,
     barColor: Color,
+    blurActive: Boolean = true,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(modifier.fillMaxWidth()) {
-        if (backdrop != null) {
-            // 高版本：真渐变模糊
+        if (blurActive && backdrop != null) {
+            // 高版本 + 激活：真渐变模糊
             Box(
                 Modifier
                     .fillMaxSize()
@@ -138,8 +139,8 @@ fun BlurredBar(
                         ),
                     )
             )
-        } else {
-            // 低版本：纯色蒙版 alpha 渐变（非模糊）
+        } else if (blurActive) {
+            // 低版本（或未激活）：纯色蒙版 alpha 渐变（非模糊）
             val brush = Brush.verticalGradient(
                 0.0f to barColor.copy(alpha = MASK_TOP_ALPHA),
                 1.0f to barColor.copy(alpha = MASK_BOTTOM_ALPHA),

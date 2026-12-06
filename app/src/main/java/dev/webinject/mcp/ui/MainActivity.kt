@@ -30,6 +30,7 @@ import dev.webinject.mcp.scope.ScopeManager
 import dev.webinject.mcp.settings.Settings
 import dev.webinject.mcp.ui.component.BottomNavigationBar
 import dev.webinject.mcp.ui.component.BottomTab
+import dev.webinject.mcp.ui.component.layered
 import dev.webinject.mcp.ui.component.rememberContentBackdrop
 import dev.webinject.mcp.ui.component.resolveBarColor
 import dev.webinject.mcp.ui.navigation3.LocalNavigator
@@ -112,7 +113,7 @@ fun AppContent(
     settings: Settings,
     onExit: () -> Unit = {},
 ) {
-    val navigator = rememberNavigator(Route.About)
+    val navigator = rememberNavigator(Route.Home)
     var settingsVersion by remember { mutableIntStateOf(0) }
 
     // 外观状态上提到这一层：一级页、二级页都要用
@@ -125,7 +126,9 @@ fun AppContent(
     val showMain = navigator.backStackSize() == 0
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
-        Box(Modifier.fillMaxSize()) {
+        // 容器层挂采样源 —— 一级页(MainShell)与二级页(NavDisplay)都在其下，
+        // 顶栏的渐变模糊采到的是真实内容，否则模糊恒为空。
+        Box(Modifier.fillMaxSize().layered(backdrop)) {
             if (showMain) {
                 MainShell(
                     settings = settings,

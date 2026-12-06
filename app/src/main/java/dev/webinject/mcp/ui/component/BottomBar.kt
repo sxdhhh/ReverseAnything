@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -13,19 +14,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
@@ -37,6 +46,11 @@ import top.yukonga.miuix.kmp.icon.extended.Home
 import top.yukonga.miuix.kmp.icon.extended.ListView
 import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.onSizeChanged
 
 /**
  * 底部导航栏的四个目标。
@@ -140,6 +154,51 @@ private fun FloatingNavigationBar(
 ) {
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val shape = RoundedCornerShape(28.dp)
+    val density = LocalDensity.current
+
+    // ── 滑块拖拽动画（模板同款：DampedDragAnimation 驱动指示器位置）──
+    val animationScope = rememberCoroutineScope()
+    var totalWidthPx by remember { mutableStateOf(0f) }
+    var lastIndex by remember { mutableIntStateOf(selectedIndex) }
+    val tabCount = tabs.size
+    val tabWidthPx = if (tabCount > 0) totalWidthPx / tabCount else 0f
+
+    val holder = remember { arrayOfNulls<DampedDragAnimation>(1) }
+    val dragAnim = remember(animationScope, tabCount) {
+        DampedDragAnimation(
+            animationScope = animationScope,
+            initialValue = selectedIndex.toFloat(),
+            valueRange = 0f..(tabCount - 1).coerceAtLeast(0).toFloat(),
+            visibilityThreshold = 0.001f,
+            initialScale = 1f,
+            pressedScale = 1.08f,
+            onDragStarted = { },
+            onDragStopped = {
+                val target = targetValue.roundToInt().coerceIn(0, tabCount - 1)
+                if (target != lastIndex) {
+                    lastIndex = target
+                    onSelected(target)
+                }
+                animateToValue(target.toFloat())
+            },
+            onDrag = { _, dragAmount ->
+                if (tabWidthPx > 0) {
+                    updateValue(
+                        (targetValue + dragAmount.x / tabWidthPx)
+                            .coerceIn(0f, (tabCount - 1).toFloat())
+                    )
+                }
+            },
+        ).also { holder[0] = it }
+    }
+
+    // 外部选中项变化 → 滑块跟过去
+    LaunchedEffect(selectedIndex) {
+        if (selectedIndex != lastIndex) {
+            lastIndex = selectedIndex
+            dragAnim.animateToValue(selectedIndex.toFloat())
+        }
+    }
 
     Box(
         modifier = modifier
@@ -154,21 +213,48 @@ private fun FloatingNavigationBar(
             barColor = barColor,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp)
-                    .padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .onSizeChanged { totalWidthPx = it.width.toFloat() },
             ) {
-                tabs.forEachIndexed { index, tab ->
-                    FloatingTabItem(
-                        tab = tab,
-                        selected = selectedIndex == index,
-                        onClick = { onSelected(index) },
-                        modifier = Modifier.defaultMinSize(minWidth = 76.dp),
+                // 滑块指示器：位置由 dragAnim.value 驱动，可拖拽
+                if (tabWidthPx > 0) {
+                    Box(
+                        modifier = Modifier
+                            .offset {
+                                IntOffset(
+                                    x = (dragAnim.value * tabWidthPx).roundToInt(),
+                                    y = 0,
+                                )
+                            }
+                            .width(with(density) { tabWidthPx.toDp() })
+                            .height(64.dp)
+                            .padding(horizontal = 6.dp, vertical = 8.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
+                            // 拖拽手势挂在滑块上 —— 可直接左右拖动切换 tab
+                            .then(dragAnim.modifier),
                     )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    tabs.forEachIndexed { index, tab ->
+                        FloatingTabItem(
+                            tab = tab,
+                            selected = selectedIndex == index,
+                            onClick = { onSelected(index) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }

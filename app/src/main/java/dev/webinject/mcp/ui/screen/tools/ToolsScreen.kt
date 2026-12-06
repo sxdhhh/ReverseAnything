@@ -39,6 +39,12 @@ import top.yukonga.miuix.kmp.icon.extended.Search
 import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.icon.extended.Th1
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 功能页（一级页 3/4）：逆向能力入口。
@@ -64,8 +70,11 @@ fun ToolsScreen(
     innerPadding: PaddingValues,
 ) {
     val navigator = LocalNavigator.current
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -78,7 +87,11 @@ fun ToolsScreen(
         containerColor = MiuixTheme.colorScheme.surface,
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
@@ -138,7 +151,9 @@ enum class ToolGroup(val title: String, val entries: List<ToolEntry>) {
 
 @Composable
 private fun ToolGroupCard(group: ToolGroup, onOpen: (ToolEntry) -> Unit) {
-    Card {
+    Card(
+        pressFeedbackType = PressFeedbackType.Tilt,
+    ) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(
                 text = group.title,

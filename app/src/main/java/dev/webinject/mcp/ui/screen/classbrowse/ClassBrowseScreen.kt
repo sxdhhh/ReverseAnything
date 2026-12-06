@@ -43,6 +43,12 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 类浏览页（二级页）：类加载器列表 + 类名搜索 + 类结构预览。
@@ -96,8 +102,11 @@ fun ClassBrowseScreen(
     }
 
     LaunchedEffect(Unit) { reloadLoaders() }
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -120,7 +129,11 @@ fun ClassBrowseScreen(
                 .padding(padding)
         ) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -132,7 +145,10 @@ fun ClassBrowseScreen(
                             doSearch()
                         },
                         label = "类名（支持 * 通配，如 com.app.*Activity）",
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
                         singleLine = true,
                     )
                 }
@@ -145,7 +161,9 @@ fun ClassBrowseScreen(
                     )
                 }
                 items(loaders, key = { it.index }) { l ->
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text("#${l.index} ${l.className}", fontWeight = FontWeight.Medium)
                             Text(
@@ -166,7 +184,9 @@ fun ClassBrowseScreen(
                     }
                     if (hits.isEmpty() && !searching) {
                         item {
-                            Card {
+                            Card(
+                                pressFeedbackType = PressFeedbackType.Tilt,
+                            ) {
                                 Text(
                                     "没有匹配的类。注意只能搜到已加载进当前进程的类。",
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -176,7 +196,9 @@ fun ClassBrowseScreen(
                         }
                     }
                     items(hits, key = { "${it.loaderIndex}_${it.className}" }) { h ->
-                        Card {
+                        Card(
+                            pressFeedbackType = PressFeedbackType.Tilt,
+                        ) {
                             Row(
                                 Modifier
                                     .fillMaxWidth()
@@ -214,7 +236,9 @@ fun ClassBrowseScreen(
                 Box(
                     Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(16.dp),
                 ) {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Text(m, modifier = Modifier.padding(12.dp))
                     }
                 }
@@ -233,6 +257,7 @@ private fun ClassPreviewSheet(p: ClassInspector.ClassStructure, onDismiss: () ->
             .clickable(interactionSource = null, indication = null, onClick = onDismiss),
     ) {
         Card(
+        pressFeedbackType = PressFeedbackType.Tilt,
             Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)

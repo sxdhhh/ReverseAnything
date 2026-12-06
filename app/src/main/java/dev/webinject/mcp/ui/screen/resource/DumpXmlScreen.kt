@@ -46,6 +46,12 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * Dump Xml 页 —— 把 APK 里的二进制 AXML 解成可读 XML。
@@ -106,8 +112,11 @@ fun DumpXmlScreen(
     }
 
     LaunchedEffect(Unit) { loadList() }
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -149,13 +158,19 @@ fun DumpXmlScreen(
                 )
 
                 else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
                     contentPadding = PaddingValues(12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     err?.let { e ->
                         item {
-                            Card {
+                            Card(
+                                pressFeedbackType = PressFeedbackType.Tilt,
+                            ) {
                                 Text(
                                     e,
                                     color = Color(0xFFB3261E),
@@ -165,7 +180,9 @@ fun DumpXmlScreen(
                         }
                     }
                     item {
-                        Card {
+                        Card(
+                            pressFeedbackType = PressFeedbackType.Tilt,
+                        ) {
                             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                                 Text("共 ${entries.size} 个 XML", fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.height(4.dp))
@@ -177,7 +194,9 @@ fun DumpXmlScreen(
                         }
                     }
                     items(entries, key = { it }) { entry ->
-                        Card {
+                        Card(
+                            pressFeedbackType = PressFeedbackType.Tilt,
+                        ) {
                             Row(
                                 Modifier
                                     .fillMaxWidth()
@@ -206,7 +225,9 @@ private fun XmlResultView(
         contentPadding = padding,
     ) {
         item {
-            Card {
+            Card(
+                pressFeedbackType = PressFeedbackType.Tilt,
+            ) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     Text(entry, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(4.dp))
@@ -224,7 +245,9 @@ private fun XmlResultView(
         }
         if (result.ok) {
             item {
-                Card {
+                Card(
+                    pressFeedbackType = PressFeedbackType.Tilt,
+                ) {
                     SelectionContainer {
                         Text(
                             text = result.xml,

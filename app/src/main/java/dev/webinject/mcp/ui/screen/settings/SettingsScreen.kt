@@ -39,6 +39,12 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 设置页（一级页 4/4）。
@@ -77,8 +83,11 @@ fun SettingsScreen(
     var injectEruda by remember { mutableStateOf(settings.injectEruda) }
     var showFloat by remember { mutableStateOf(settings.showFloatingButton) }
     var captureEnabled by remember { mutableStateOf(settings.captureEnabled) }
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -91,7 +100,11 @@ fun SettingsScreen(
         containerColor = MiuixTheme.colorScheme.surface,
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
@@ -155,7 +168,10 @@ fun SettingsScreen(
                                 onSettingsChanged()
                             },
                             label = "例如 #2D7FE7 或留空",
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
                             singleLine = true,
                         )
                         Spacer(Modifier.height(8.dp))
@@ -268,7 +284,9 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
             modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
-        Card {
+        Card(
+            pressFeedbackType = PressFeedbackType.Tilt,
+        ) {
             Column(Modifier.fillMaxWidth()) { content() }
         }
     }

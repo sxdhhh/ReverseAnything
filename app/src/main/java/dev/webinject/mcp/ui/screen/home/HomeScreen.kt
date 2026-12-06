@@ -34,6 +34,12 @@ import top.yukonga.miuix.kmp.icon.extended.ListView
 import top.yukonga.miuix.kmp.icon.extended.ScreenCapture
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.graphics.Color
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 主页（一级页 1/4）。
@@ -65,8 +71,11 @@ fun HomeScreen(
     val navigator = LocalNavigator.current
     val hook = HookStatus.read()
     val stats = CaptureStore.stats()
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -79,7 +88,11 @@ fun HomeScreen(
         containerColor = MiuixTheme.colorScheme.surface,
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
@@ -111,7 +124,9 @@ private fun StatusCard(status: HookStatus.Status) {
     } else {
         Color(0xFFE65100)
     }
-    Card {
+    Card(
+        pressFeedbackType = PressFeedbackType.Tilt,
+    ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -146,7 +161,9 @@ private fun StatusCard(status: HookStatus.Status) {
 /** 抓包统计卡。 */
 @Composable
 private fun StatsCard(total: Int) {
-    Card {
+    Card(
+        pressFeedbackType = PressFeedbackType.Tilt,
+    ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text("抓包记录", fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(6.dp))
@@ -166,7 +183,9 @@ private fun QuickActionsCard(
     onCapture: () -> Unit,
     onMcp: () -> Unit,
 ) {
-    Card {
+    Card(
+        pressFeedbackType = PressFeedbackType.Tilt,
+    ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text("快捷入口", fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(12.dp))
@@ -219,7 +238,9 @@ private fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier =
 /** 使用说明卡。 */
 @Composable
 private fun GuideCard() {
-    Card {
+    Card(
+        pressFeedbackType = PressFeedbackType.Tilt,
+    ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text("使用流程", fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(8.dp))

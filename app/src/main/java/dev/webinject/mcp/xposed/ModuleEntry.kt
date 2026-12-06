@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.Log
 import android.webkit.WebView
 import dev.webinject.mcp.BuildConfig
+import dev.webinject.mcp.inspect.ClassInspector
 import dev.webinject.mcp.inspect.HostRuntime
 import dev.webinject.mcp.mcp.McpRuntime
 import dev.webinject.mcp.mcp.ToolHandlerImpl
@@ -212,6 +213,12 @@ class ModuleEntry : XposedModule() {
         hookWebViewLoadUrl(app, param, settings)
         // 4) Activity.onResume：挂内置面板入口（无需悬浮窗权限）
         hookActivityResume(app, param)
+        // 4b) Activity.onDestroy：解除活动记录（配合 onResume 的 track）
+        hookActivityDestroy(app, param)
+        // 4c) 类加载器构造：记录每个 ClassLoader（类浏览数据源）
+        hookClassLoaderInit(app, param)
+        // 4d) WebView 销毁：清理注入记录与注册表
+        hookWebViewDestroy(app, param)
 
         /**
          * 5) 逆向能力的进程内运行时 + MCP 服务。
@@ -369,6 +376,8 @@ class ModuleEntry : XposedModule() {
                 try {
                     val act = chain.thisObject as? Activity
                     if (act != null && act.application?.packageName == param.packageName) {
+                        // 记录活动实例 —— 布局检查/活动列表的数据源
+                        HostRuntime.trackActivity(act)
                         HostPanel.onActivityResumed(act, param.packageName)
                     }
                 } catch (t: Throwable) {
@@ -377,6 +386,97 @@ class ModuleEntry : XposedModule() {
                 r
             }
         }.onFailure { Log.w(TAG, "hook Activity.onResume 失败", it) }
+    }
+
+    /**
+     * Hook `Activity.onDestroy` —— 解除活动记录。
+     *
+     * 与 [hookActivityResume] 的 trackActivity 配对：Activity 销毁后从
+     * HostRuntime 的记录里移除，避免列表里残留已销毁实例。
+     */
+    private fun hookActivityDestroy(
+        app: Application,
+        param: XposedModuleInterface.PackageReadyParam,
+    ) {
+        runCatching {
+            val m = Activity::class.java.getDeclaredMethod("onDestroy")
+            hookExecutable("webinject_activity_destroy", m).intercept { chain ->
+                val r = chain.proceed()
+                try {
+                    val act = chain.thisObject as? Activity
+                    if (act != null && act.application?.packageName == param.packageName) {
+                        HostRuntime.untrackActivity(act)
+                    }
+                } catch (t: Throwable) {
+                    Log.w(TAG, "解除活动记录失败", t)
+                }
+                r
+            }
+        }.onFailure { Log.w(TAG, "hook Activity.onDestroy 失败", it) }
+    }
+
+    /**
+     * Hook `BaseDexClassLoader.<init>` —— 类加载器记录的数据源。
+     *
+     * ## 为什么遍历所有构造器
+     *
+     * BaseDexClassLoader 在不同 Android 版本有不同构造器签名
+     * （dexPath 单参数、加 optimizedDirectory、加 loaders 等）。
+     * 用 getDeclaredConstructors() 全部 hook，避免漏掉某个变体。
+     *
+     * 每个新创建的 ClassLoader 都会调 [ClassInspector.recordLoader]，
+     * 类浏览页据此列出宿主加载的所有 Loader。
+     */
+    private fun hookClassLoaderInit(
+        app: Application,
+        param: XposedModuleInterface.PackageReadyParam,
+    ) {
+        runCatching {
+            val cls = Class.forName("dalvik.system.BaseDexClassLoader", false, param.classLoader)
+            cls.declaredConstructors.forEach { ctor ->
+                hookExecutable("webinject_dex_classloader_init", ctor).intercept { chain ->
+                    val r = chain.proceed()
+                    try {
+                        val loader = chain.thisObject as? ClassLoader
+                        if (loader != null) {
+                            ClassInspector.recordLoader(loader)
+                        }
+                    } catch (t: Throwable) {
+                        Log.w(TAG, "记录 ClassLoader 失败", t)
+                    }
+                    r
+                }
+            }
+        }.onFailure { Log.w(TAG, "hook BaseDexClassLoader 失败", it) }
+    }
+
+    /**
+     * Hook `WebView.destroy` —— 清理注入记录与注册表。
+     *
+     * [Injector.forget] 与 [WebViewRegistry.unregister] 都已实现，
+     * 但缺少 destroy 触发点，两个注册表会随 WebView 销毁缓慢累积。
+     */
+    private fun hookWebViewDestroy(
+        app: Application,
+        param: XposedModuleInterface.PackageReadyParam,
+    ) {
+        runCatching {
+            val wvClass = Class.forName("android.webkit.WebView", false, param.classLoader)
+            val m = wvClass.getDeclaredMethod("destroy")
+            hookExecutable("webinject_webview_destroy", m).intercept { chain ->
+                val r = chain.proceed()
+                try {
+                    val wv = chain.thisObject as? WebView
+                    if (wv != null) {
+                        Injector.forget(wv)
+                        WebViewRegistry.unregister(wv)
+                    }
+                } catch (t: Throwable) {
+                    Log.w(TAG, "清理 WebView 记录失败", t)
+                }
+                r
+            }
+        }.onFailure { Log.w(TAG, "hook WebView.destroy 失败", it) }
     }
 
     companion object {

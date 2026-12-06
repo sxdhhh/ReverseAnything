@@ -28,4 +28,8 @@ description=给所有 WebView 注入 eruda + 抓包落盘 + MCP 服务，并暴�
 # 作者信息（可选）
 author=sxd
 # 是否要求框架在宿主进程创建时就加载（true 表示尽早）
+staticScope=true
+exceptionMode=protective
 autoHotReload=false
+
+# 作用域：注入所有应用

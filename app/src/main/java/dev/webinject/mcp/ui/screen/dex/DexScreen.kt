@@ -47,6 +47,12 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * Dex 工具页（二级页）：选择 Loader → 挑方案 → dump。
@@ -118,8 +124,11 @@ fun DexScreen(
             running = false
         }
     }
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -137,7 +146,11 @@ fun DexScreen(
         containerColor = MiuixTheme.colorScheme.surface,
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
@@ -154,7 +167,9 @@ fun DexScreen(
                 )
             }
             item {
-                Card {
+                Card(
+                    pressFeedbackType = PressFeedbackType.Tilt,
+                ) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         LoaderChip(
                             label = "全部 Loader",
@@ -174,7 +189,9 @@ fun DexScreen(
             }
 
             item {
-                Card {
+                Card(
+                    pressFeedbackType = PressFeedbackType.Tilt,
+                ) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text("方案", fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(8.dp))
@@ -189,7 +206,10 @@ fun DexScreen(
                             value = pattern,
                             onValueChange = { pattern = it },
                             label = "类名 pattern，如 com.app.*",
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
                             singleLine = true,
                         )
                         Spacer(Modifier.height(8.dp))
@@ -213,7 +233,9 @@ fun DexScreen(
 
             err?.let {
                 item {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Text(
                             "失败：$it",
                             color = Color(0xFFB3261E),
@@ -225,7 +247,9 @@ fun DexScreen(
 
             report?.let { r ->
                 item {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(
                                 if (r.ok) "完成：${r.files.size} 个 dex" else "未成功",
@@ -243,7 +267,9 @@ fun DexScreen(
                     }
                 }
                 items(r.files, key = { it.path }) { f ->
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(10.dp)) {
                             Text(f.path, fontWeight = FontWeight.Medium)
                             Text(
@@ -274,6 +300,7 @@ private fun LoaderChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .clickable(onClick = onClick),
     ) {
         Card(
+        pressFeedbackType = PressFeedbackType.Tilt,
             colors = top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(color = bg),
         ) {
             Text(

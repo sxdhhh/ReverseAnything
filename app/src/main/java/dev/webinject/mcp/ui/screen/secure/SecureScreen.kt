@@ -41,6 +41,12 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 安全限制页（二级页）：列出带 FLAG_SECURE 的窗口，一键清除。
@@ -79,8 +85,11 @@ fun SecureScreen(
     }
 
     LaunchedEffect(Unit) { reload() }
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -108,12 +117,18 @@ fun SecureScreen(
                 .padding(padding)
         ) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(
                                 "全部清除",
@@ -147,7 +162,9 @@ fun SecureScreen(
 
                 if (!loading && windows.isEmpty()) {
                     item {
-                        Card {
+                        Card(
+                            pressFeedbackType = PressFeedbackType.Tilt,
+                        ) {
                             Text(
                                 "当前没有窗口设置 FLAG_SECURE。",
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -158,7 +175,9 @@ fun SecureScreen(
                 }
 
                 items(windows, key = { it.index }) { w ->
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Row(
                             Modifier
                                 .fillMaxWidth()
@@ -190,7 +209,9 @@ fun SecureScreen(
                 Box(
                     Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(16.dp),
                 ) {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Row(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(m, modifier = Modifier.weight(1f))
                             Text(

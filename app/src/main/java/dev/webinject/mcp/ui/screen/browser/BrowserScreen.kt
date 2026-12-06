@@ -43,6 +43,12 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 /**
  * 浏览器调试页（二级页）：列出进程内 WebView + 执行任意 JS。
@@ -95,8 +101,11 @@ fun BrowserScreen(
             }
         }
     }
+    val scrollBehavior = MiuixScrollBehavior()
 
+    
     top.yukonga.miuix.kmp.basic.Scaffold(
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(backdrop = backdrop, barColor = barColor) {
                 SmallTopAppBar(
@@ -119,7 +128,11 @@ fun BrowserScreen(
         containerColor = MiuixTheme.colorScheme.surface,
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            overscrollEffect = null,
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
@@ -138,7 +151,9 @@ fun BrowserScreen(
 
             if (webviews.isEmpty()) {
                 item {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Text(
                             "当前进程没有活跃 WebView。本页需要在宿主进程内打开。" +
                                 "如果确实有网页在跑，点右上角刷新。",
@@ -152,7 +167,9 @@ fun BrowserScreen(
             items(webviews.size) { i ->
                 val (wv, pkg) = webviews[i]
                 val isSelected = selected === wv
-                Card {
+                Card(
+                    pressFeedbackType = PressFeedbackType.Tilt,
+                ) {
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -177,7 +194,9 @@ fun BrowserScreen(
             }
 
             item {
-                Card {
+                Card(
+                    pressFeedbackType = PressFeedbackType.Tilt,
+                ) {
                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Text("执行 JavaScript", fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(6.dp))
@@ -185,7 +204,10 @@ fun BrowserScreen(
                             value = js,
                             onValueChange = { js = it },
                             label = "JS 代码",
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
@@ -200,7 +222,9 @@ fun BrowserScreen(
 
             result?.let { r ->
                 item {
-                    Card {
+                    Card(
+                        pressFeedbackType = PressFeedbackType.Tilt,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text("结果", fontWeight = FontWeight.Medium)
                             Spacer(Modifier.height(4.dp))
